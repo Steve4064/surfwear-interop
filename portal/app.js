@@ -328,6 +328,42 @@ function renderCategories() {
   $("#categories").innerHTML = cats.map((c) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${c === app.category}">${esc(c)}</button>`).join("");
 }
 
+// ------------------------------------------------------------------ visuels des produits (SVG dessinés, sans fichier image)
+const ART_COLORS = {
+  TSH: ["#1f4e79", "#f4f1ea"], SWT: ["#c9a27a", "#5a4632"], BSH: ["#1c8c8c", "#f28c38"], LYC: ["#22303c", "#2ec4b6"],
+  PON: ["#e76f51", "#f4f1ea"], CAS: ["#264653", "#e9c46a"], WAX: ["#f2cc8f", "#3d5a80"], LEA: ["#1d3557", "#e63946"],
+};
+const ART_SHAPES = {
+  TSH: (a, b) => `<path d="M22 14l-12 7 5 10 6-3v24h22V28l6 3 5-10-12-7c-2 4-6 6-10 6s-8-2-10-6z" fill="${a}"/>
+    <path d="M24 36c3-3 5-3 8 0s5 3 8 0" fill="none" stroke="${b}" stroke-width="2.2" stroke-linecap="round"/>`,
+  SWT: (a, b) => `<path d="M24 12c2-4 14-4 16 0l12 8-4 12-4-2v24H20V30l-4 2-4-12z" fill="${a}"/>
+    <path d="M25 13c0 7 3 10 7 10s7-3 7-10" fill="none" stroke="${b}" stroke-width="2"/>
+    <path d="M24 40h16l-3 8H27z" fill="${b}" opacity=".35"/><path d="M30 24v7M34 24v7" stroke="${b}" stroke-width="1.6"/>`,
+  BSH: (a, b) => `<path d="M14 16h36l3 30-14 3-7-17-7 17-14-3z" fill="${a}"/><path d="M14 16h36v5H14z" fill="${b}"/>
+    <path d="M17 22l-2 23" stroke="${b}" stroke-width="3"/><path d="M47 22l2 23" stroke="${b}" stroke-width="3"/>`,
+  LYC: (a, b) => `<path d="M24 12c2 3 5 4 8 4s6-1 8-4l10 6 4 30h-7l-3-22v28H22V26l-3 22h-7l4-30z" fill="${a}"/>
+    <path d="M22 30h20" stroke="${b}" stroke-width="3"/>`,
+  PON: (a, b) => `<path d="M32 8c-6 0-9 4-9 9l-13 35h44L41 17c0-5-3-9-9-9z" fill="${a}"/>
+    <path d="M15 40h34M12 47h40M18 33h28" stroke="${b}" stroke-width="2.4"/><ellipse cx="32" cy="18" rx="5" ry="6" fill="${b}" opacity=".5"/>`,
+  CAS: (a, b) => `<path d="M14 38c0-13 8-20 18-20s18 7 18 20z" fill="${a}"/><path d="M32 18c6 0 18 7 18 20H32z" fill="${b}" opacity=".9"/>
+    <path d="M10 38h30c6 0 12 2 14 5H12z" fill="${a}"/><circle cx="32" cy="18" r="2" fill="${b}"/>`,
+  WAX: (a, b) => `<rect x="12" y="34" width="40" height="12" rx="6" fill="${a}"/><rect x="16" y="24" width="32" height="12" rx="6" fill="${a}" opacity=".85"/>
+    <rect x="20" y="14" width="24" height="12" rx="6" fill="${a}" opacity=".7"/><path d="M22 40h20" stroke="${b}" stroke-width="2.4" stroke-linecap="round"/>`,
+  LEA: (a, b) => `<path d="M18 46c-6-6-4-16 4-18s14 4 12 10-10 6-12 1 4-9 9-7 9 6 9 12" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round"/>
+    <rect x="38" y="44" width="16" height="9" rx="4" fill="${b}"/><circle cx="16" cy="48" r="4" fill="none" stroke="${b}" stroke-width="2.4"/>`,
+  WAVE: (a, b) => `<path d="M10 40c6-12 16-18 26-14-6 2-8 8-4 12 4 3 10 1 12-4 2 6-2 14-10 16-10 3-20-2-24-10z" fill="${a}"/>
+    <path d="M8 50c8-3 16 3 24 0s16-3 24 0" fill="none" stroke="${b}" stroke-width="2.4" stroke-linecap="round"/>`,
+};
+const CATEGORY_SHAPE = { textile: "TSH", bain: "BSH" };
+
+function productArt(p, size = 56) {
+  const code = (p.sku || "").split("-")[1] || "";
+  const shape = ART_SHAPES[code] ? code : CATEGORY_SHAPE[(p.category || "").toLowerCase()] || "WAVE";
+  const [a, b] = ART_COLORS[code] || ART_COLORS[shape] || ["#2a6f97", "#f4f1ea"];
+  return `<svg class="thumb" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${esc(p.name || p.sku)}">
+    <rect width="64" height="64" rx="12" fill="${a}" opacity=".12"/>${ART_SHAPES[shape](a, b)}</svg>`;
+}
+
 function visible(p) {
   const q = app.search.trim().toLowerCase();
   return (app.category === "Tout" || p.category === app.category)
@@ -340,8 +376,8 @@ function renderCatalog() {
   if (known !== app.catalog.map((p) => p.sku).join()) {
     body.innerHTML = app.catalog.map((p) => `
       <tr data-sku="${esc(p.sku)}">
-        <td><div class="name">${esc(p.name)}</div><div class="sku">${esc(p.sku)} · ${esc(p.category)}</div>
-          <div class="desc">${esc(p.description)}</div><div class="preview" aria-live="polite"></div></td>
+        <td><div class="prod">${productArt(p)}<div><div class="name">${esc(p.name)}</div><div class="sku">${esc(p.sku)} · ${esc(p.category)}</div>
+          <div class="desc">${esc(p.description)}</div><div class="preview" aria-live="polite"></div></div></div></td>
         <td class="num price">${euro(p.unit_price)}</td>
         <td class="avail"></td>
         <td class="num qty"><div class="qty-cell"><span class="saving" aria-hidden="true"></span>
@@ -424,7 +460,7 @@ function renderCart() {
     <div class="cart-line"><div><div class="name">${esc(l.sku)}</div><div class="hint">Cet article n'est plus au catalogue.</div></div>
       <span></span><button class="btn btn-ghost btn-small" data-remove="${esc(l.sku)}">Retirer</button></div>` : `
     <div class="cart-line" data-sku="${esc(l.sku)}">
-      <div><div class="name">${esc(l.name)}</div><div class="sku">${esc(l.sku)} · ${euro(l.unit_price)} HT l'unité</div></div>
+      <div class="prod">${productArt(l, 44)}<div><div class="name">${esc(l.name)}</div><div class="sku">${esc(l.sku)} · ${euro(l.unit_price)} HT l'unité</div></div></div>
       <div class="qty-cell"><input class="qty-input cart-qty" type="text" inputmode="numeric" value="${l.qty}" aria-label="Quantité de ${esc(l.name)}">
         <button class="btn btn-ghost btn-small" data-remove="${esc(l.sku)}">Retirer</button></div>
       <div class="line-total">${euro(l.total_ht)}</div>
@@ -824,7 +860,7 @@ $('#lot-form [name="eta"]').value = new Date(Date.now() + 21 * 864e5).toISOStrin
 function renderProducts() {
   $("#category-list").innerHTML = [...new Set(app.products.map((p) => p.category))].map((c) => `<option value="${esc(c)}">`).join("");
   $("#products-body").innerHTML = app.products.map((p) => `
-    <tr><td><div class="name">${esc(p.name)}</div><div class="sku">${esc(p.sku)} · ${esc(p.category)}</div></td>
+    <tr><td><div class="prod">${productArt(p, 40)}<div><div class="name">${esc(p.name)}</div><div class="sku">${esc(p.sku)} · ${esc(p.category)}</div></div></div></td>
       <td class="num">${euro(p.unit_price)}</td><td class="num">${Math.round(p.vat_rate * 1000) / 10} %</td>
       <td class="num">${p.on_hand ?? "—"}</td><td class="num">${p.reserved ?? "—"}</td><td class="num">${p.available_now ?? "—"}</td>
       <td>${p.active ? `<span class="state ok">Visible</span>` : `<span class="state off">Masqué</span>`}</td>
