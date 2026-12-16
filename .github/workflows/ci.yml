@@ -1,0 +1,47 @@
+# Intégration continue : à chaque push et pull request sur main.
+#  1. tests      : les 34 tests automatisés (pytest), sans Docker
+#  2. images     : construction de toutes les images du docker-compose.yml
+#                  (la gateway valide kong.yml pendant sa construction)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests automatisés
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements-dev.txt
+      - name: Dépendances
+        run: |
+          pip install -r scripts/requirements-dev.txt
+          pip install -e libs/common
+      - name: Tests
+        run: pytest -v
+
+  images:
+    name: Construction des images Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichier d'environnement de démonstration
+        run: cp .env.example .env
+      - name: Vérification du docker-compose.yml
+        run: docker compose config --quiet
+      - name: Construction des images
+        run: docker compose build
